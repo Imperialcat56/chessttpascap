@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CHEF CHESS</title>
+<style>
+  :root{--bg:#FAF6EE;--card:#FFF;--ink:#141413;--org:#FF4D00;--gld:#F5B800;--l:#F3EAD8;--d:#B58863}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+  body{background:var(--bg);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:2px solid var(--ink);background:var(--card);flex-wrap:wrap;gap:8px}
+  .badge{background:var(--ink);color:var(--bg);font-weight:900;padding:4px 10px}
+  button{cursor:pointer;border:2px solid var(--ink);background:var(--card);font-weight:800;padding:7px 11px;border-radius:6px;font-size:.85rem}
+  button:hover,button.active{background:var(--gld)}
+  button.pri{background:var(--org);color:#FFF}
+  main{display:grid;grid-template-columns:300px 1fr 300px;gap:16px;padding:14px;max-width:1500px;width:100%;margin:auto}
+  @media(max-width:1024px){main{grid-template-columns:1fr}}
+  .panel{background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:14px;box-shadow:4px 4px 0 var(--ink)}
+  .ptitle{font-weight:900;text-transform:uppercase;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:10px;display:flex;justify-content:space-between}
+  .tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:10px}
+  .tabs button.active{background:var(--ink);color:var(--bg)}
+  .bots{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+  .ticket{border:1.5px solid var(--ink);border-radius:6px;padding:8px;background:var(--bg);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+  .ticket.selected,.ticket:hover{background:var(--gld)}
+  .elo{font-family:monospace;font-weight:900;background:var(--ink);color:#FFF;padding:2px 6px;border-radius:4px}
+  .bcol{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .pbar{width:100%;max-width:620px;display:flex;justify-content:space-between;align-items:center;background:var(--card);border:2px solid var(--ink);border-radius:8px;padding:8px 14px;box-shadow:3px 3px 0 var(--ink)}
+  .clk{font-family:monospace;font-size:1.15rem;font-weight:900;background:var(--bg);border:1.5px solid var(--ink);padding:3px 9px;border-radius:5px}
+  .clk.active{background:var(--gld)}
+  .bwrap{width:min(92vw,620px);aspect-ratio:1/1;border:4px solid var(--ink);border-radius:8px;box-shadow:6px 6px 0 var(--ink);overflow:hidden;position:relative}
+  .board{display:grid;grid-template-columns:repeat(8,12.5%);grid-template-rows:repeat(8,12.5%);width:100%;height:100%}
+  .sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;overflow:hidden}
+  .sq.light{background:var(--l)}.sq.dark{background:var(--d)}
+  .sq.sel{background:rgba(245,184,0,.65)!important}
+  .sq.last{box-shadow:inset 0 0 0 4px rgba(255,77,0,.6)}
+  .sq.check{background:#e53935!important}
+  .piece{font-size:min(8vw,3.6rem);line-height:1;pointer-events:none}
+  .piece.w{color:#FFF;text-shadow:-1.5px -1.5px 0 #141413,1.5px -1.5px 0 #141413,-1.5px 1.5px 0 #141413,1.5px 1.5px 0 #141413}
+  .piece.b{color:#181818}
+  .dot{width:28%;height:28%;border-radius:50%;background:rgba(20,20,19,.25)}
+  .cap{position:absolute;inset:6%;border-radius:50%;border:4px solid rgba(20,20,19,.25)}
+  .mate-banner{position:absolute;inset:0;background:rgba(20,20,19,.72);display:none;align-items:center;justify-content:center;z-index:20;pointer-events:none}
+  .mate-banner.show{display:flex}
+  .mate-banner span{background:var(--org);color:#FFF;font-size:clamp(1.8rem,6vw,3rem);font-weight:900;padding:12px 24px;border:4px solid var(--ink);border-radius:10px;box-shadow:6px 6px 0 var(--ink);letter-spacing:2px;transform:rotate(-3deg)}
+  .moves{height:180px;overflow-y:auto;border:1.5px solid var(--ink);border-radius:6px;background:var(--bg);padding:8px;font-family:monospace;font-size:.85rem}
+  .mrow{display:grid;grid-template-columns:36px 1fr 1fr;padding:3px;border-bottom:1px solid #e0d6c3}
+  .mcell{cursor:pointer;padding:2px 4px;border-radius:4px}.mcell.active{background:var(--gld);font-weight:900}
+  .ebar{height:15px;width:100%;background:#141413;border:1.5px solid var(--ink);border-radius:5px;overflow:hidden;margin:6px 0 10px}
+  .ew{background:#FFF;height:100%;width:50%;transition:width .3s}
+  .modal{position:fixed;inset:0;background:rgba(20,20,19,.75);display:none;align-items:center;justify-content:center;z-index:99;padding:16px}
+  .modal.open{display:flex}
+  .mcard{background:var(--card);border:3px solid var(--ink);border-radius:12px;padding:20px;max-width:420px;width:100%;text-align:center;box-shadow:6px 6px 0 var(--ink)}
+  .pgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .sgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;text-align:left}
+  .sbox{border:1.5px solid var(--ink);border-radius:6px;padding:8px;background:var(--bg);font-size:.82rem}
+  .sbox strong{display:block;font-size:1.1rem;color:var(--org);margin-top:2px}
+  textarea,input[type=text]{width:100%;border:1.5px solid var(--ink);border-radius:6px;padding:8px;font-size:.82rem;background:var(--bg)}
+</style>
+</head>
+<body>
+<header>
+  <div style="display:flex;align-items:center;gap:8px">
+    <span class="badge">CHEF CHESS</span>
+    <strong id="order-num" style="color:var(--org);font-family:monospace">ORDER Nº 019</strong>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button onclick="resetGame()">Nouvelle</button>
+    <button onclick="flipped=!flipped;renderBoard()">Retourner</button>
+    <button onclick="toggleFS()">Plein Écran</button>
+    <button class="pri" onclick="copyLink()">Lien Ami</button>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <div class="ptitle"><span>Menu</span><span id="mlabel" style="color:var(--org);font-size:.75rem">VS BOT</span></div>
+    <div class="tabs">
+      <button id="t-bot" class="active" onclick="setMode('bot')">20 Bots</button>
+      <button id="t-friend" onclick="setMode('friend')">2 Joueurs</button>
+      <button id="t-online" onclick="setMode('online')">En Ligne</button>
+    </div>
+    <div id="p-bot"><div class="bots" id="bot-list"></div></div>
+    <div id="p-friend" style="display:none">
+      <label style="display:flex;gap:8px;font-weight:700;font-size:.85rem;margin-bottom:10px">
+        <input type="checkbox" id="autoflip"> Retourner auto
+      </label>
+      <button class="pri" style="width:100%" onclick="setMode('friend');resetGame()">Lancer à 2</button>
+    </div>
+    <div id="p-online" style="display:none;flex-direction:column;gap:8px">
+      <button class="pri" onclick="copyLink()">Copier le lien du coup</button>
+      <textarea id="linkbox" rows="2" readonly></textarea>
+      <input type="text" id="pastebox" placeholder="Colle le lien d'un ami...">
+      <button onclick="loadLink()">Charger la partie</button>
+    </div>
+  </section>
+  <section class="bcol">
+    <div class="pbar"><strong id="top-name">Bobby Fischer (2780)</strong><div class="clk" id="c-black">10:00</div></div>
+    <div class="bwrap">
+      <div class="board" id="board"></div>
+      <div class="mate-banner" id="mate-banner"><span>CHECKMATE</span></div>
+    </div>
+    <div class="pbar"><strong>Toi (Blancs)</strong><div class="clk active" id="c-white">10:00</div></div>
+  </section>
+  <section class="panel">
+    <div class="ptitle"><span>Analyse</span><span id="status" style="background:var(--gld);padding:2px 6px;border-radius:4px;font-size:.75rem">En cours</span></div>
+    <div style="display:flex;justify-content:space-between;font-size:.78rem;font-weight:800"><span>Éval</span><span id="escore">0.0</span></div>
+    <div class="ebar"><div class="ew" id="efill"></div></div>
+    <div class="moves" id="moves"></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px">
+      <button onclick="jump(0)">|&lt;</button>
+      <button onclick="jump(vi-1)">&lt;</button>
+      <button onclick="jump(vi+1)">&gt;</button>
+      <button onclick="jump(sn.length-1)">&gt;|</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px">
+      <button style="flex:1" onclick="endGame('Abandon')">Abandonner</button>
+      <button class="pri" style="flex:1" onclick="uStats();document.getElementById('rmodal').classList.add('open')">Bilan</button>
+    </div>
+  </section>
+</main>
+<div class="modal" id="pmodal"><div class="mcard"><h3>PROMOTION</h3><div class="pgrid" id="pgrid">
+  <button style="font-size:2rem" onclick="promo('Q')">♕</button>
+  <button style="font-size:2rem" onclick="promo('R')">♖</button>
+  <button style="font-size:2rem" onclick="promo('B')">♗</button>
+  <button style="font-size:2rem" onclick="promo('N')">♘</button>
+</div></div></div>
+<div class="modal" id="rmodal"><div class="mcard">
+  <h2 id="rtitle">Partie Terminée</h2>
+  <div class="sgrid">
+    <div class="sbox">Précision Blancs<strong>88.5%</strong></div>
+    <div class="sbox">Précision Noirs<strong>82.0%</strong></div>
+    <div class="sbox">Meilleurs coups<strong id="bestc">10</strong></div>
+    <div class="sbox">Gaffes<strong id="blundc">1</strong></div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <button style="flex:1" onclick="document.getElementById('rmodal').classList.remove('open')">Analyser</button>
+    <button class="pri" style="flex:1" onclick="document.getElementById('rmodal').classList.remove('open');resetGame()">Rejouer</button>
+  </div>
+  <script>
+const BOTS = [
+  {n:"001",name:"Martin",elo:500,d:1,b:.65},
+  {n:"002",name:"Lucas",elo:600,d:1,b:.55},
+  {n:"003",name:"Camille",elo:700,d:1,b:.45},
+  {n:"004",name:"Noémie",elo:800,d:1,b:.35},
+  {n:"005",name:"Enzo",elo:900,d:1,b:.25},
+  {n:"006",name:"Sami",elo:1000,d:2,b:.45},
+  {n:"007",name:"Chloé",elo:1100,d:2,b:.35},
+  {n:"008",name:"Nelson",elo:1200,d:2,b:.28},
+  {n:"009",name:"Julien",elo:1300,d:2,b:.2},
+  {n:"010",name:"Sarah",elo:1400,d:2,b:.14},
+  {n:"011",name:"Karim",elo:1500,d:2,b:.08},
+  {n:"012",name:"Elena",elo:1600,d:3,b:.3},
+  {n:"013",name:"Maxime",elo:1700,d:3,b:.2},
+  {n:"014",name:"Sofia",elo:1800,d:3,b:.12},
+  {n:"015",name:"Alexandre",elo:1900,d:3,b:.06},
+  {n:"016",name:"Victor",elo:2000,d:3,b:.02},
+  {n:"017",name:"Levy Rozman",elo:2350,d:3,b:.01},
+  {n:"018",name:"Hikaru",elo:2750,d:3,b:0},
+  {n:"019",name:"Bobby Fischer",elo:2780,d:3,b:0},
+  {n:"020",name:"Magnus",elo:2880,d:3,b:0}
+];
+const U = {
+  wK:"♔",wQ:"♕",wR:"♖",wB:"♗",wN:"♘",wP:"♙",
+  bK:"♚",bQ:"♛",bR:"♜",bB:"♝",bN:"♞",bP:"♟"
+};
+const V = {P:100,N:320,B:330,R:500,Q:900,K:20000};
+let bd = new Array(), tn = 'w', sl = null;
+let lg = new Array(), lm = null, flipped = false;
+let md = 'bot', bt = BOTS[18], ov = false, pp = null;
+let hs = new Array(), sn = new Array(), vi = 0;
+let wt = 600, blt = 600, tm = null;
+let cs = {wK:1,wQ:1,bK:1,bQ:1}, ep = null;
+const cln = b => b.map(r => r.slice());
+const $ = id => document.getElementById(id);
+
+function startBd() {
+  return [
+    ['bR','bN','bB','bQ','bK','bB','bN','bR'],
+    ['bP','bP','bP','bP','bP','bP','bP','bP'],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    ['wP','wP','wP','wP','wP','wP','wP','wP'],
+    ['wR','wN','wB','wQ','wK','wB','wN','wR']
+  ];
+}
+
+function resetGame() {
+  bd = startBd();
+  tn = 'w'; sl = null; lg = new Array(); lm = null;
+  ov = false; pp = null; hs = new Array();
+  cs = {wK:1,wQ:1,bK:1,bQ:1}; ep = null;
+  wt = 600; blt = 600;
+  sn = [{b:cln(bd),lm:null,ev:0}]; vi = 0;
+  $('mate-banner').classList.remove('show');
+  $('pmodal').classList.remove('open');
+  clearInterval(tm);
+  tm = setInterval(() => {
+    if (ov) return;
+    if (tn === 'w') { wt--; if (wt <= 0) endG('Temps écoulé'); }
+    else { blt--; if (blt <= 0) endG('Temps écoulé'); }
+    uClk();
+  }, 1000);
+  uClk(); renderBoard(); drawM(); uEv(0);
+  $('status').textContent = 'En cours';
+}
+
+function renderBots() {
+  const e = $('bot-list'); e.innerHTML = '';
+  BOTS.forEach(x => {
+    const d = document.createElement('div');
+    d.className = 'ticket' + (bt.n === x.n ? ' selected' : '');
+    d.innerHTML = '<div><small style="color:#FF4D00;font-weight:800">ORDER Nº ' +
+      x.n + '</small><br><strong>' + x.name + '</strong></div>' +
+      '<span class="elo">' + x.elo + '</span>';
+    d.onclick = () => {
+      bt = x;
+      $('top-name').textContent = x.name + ' (' + x.elo + ')';
+      $('order-num').textContent = 'ORDER Nº ' + x.n;
+      renderBots(); resetGame();
+    };
+    e.appendChild(d);
+  });
+}
+
+function setMode(m) {
+  md = m;
+  ['bot','friend','online'].forEach(k => {
+    $('t-' + k).classList.toggle('active', k === m);
+    $('p-' + k).style.display = k === m ? (k === 'online' ? 'flex' : 'block') : 'none';
+  });
+  $('mlabel').textContent = m === 'bot' ? 'VS BOT' : (m === 'friend' ? '2 JOUEURS' : 'EN LIGNE');
+  $('top-name').textContent = m === 'bot' ? (bt.name + ' (' + bt.elo + ')') : 'Ami (Noirs)';
+}
+
+function renderBoard() {
+  const e = $('board'); e.innerHTML = '';
+  const b = sn[vi].b, l = sn[vi].lm, ck = chk(b,tn) ? tn : null;
+  for (let ri = 0; ri < 8; ri++) {
+    for (let ci = 0; ci < 8; ci++) {
+      const r = flipped ? 7 - ri : ri;
+      const c = flipped ? 7 - ci : ci;
+      const q = document.createElement('div');
+      q.className = 'sq ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+      if (sl && sl.r === r && sl.c === c && vi === sn.length - 1) q.classList.add('sel');
+      if (l && ((l.f.r === r && l.f.c === c) || (l.t.r === r && l.t.c === c))) q.classList.add('last');
+      const p = b[r][c];
+      if (p && p[1] === 'K' && p[0] === ck) q.classList.add('check');
+      if (p) {
+        const s = document.createElement('span');
+        s.className = 'piece ' + p[0]; s.textContent = U[p];
+        q.appendChild(s);
+      }
+      if (vi === sn.length - 1) {
+        const m = lg.find(x => x.t.r === r && x.t.c === c);
+        if (m) {
+          const k = document.createElement('div');
+          k.className = p ? 'cap' : 'dot'; q.appendChild(k);
+        }
+      }
+      q.onclick = () => clkSq(r, c);
+      e.appendChild(q);
+    }
+  }
+}
+
+function clkSq(r, c) {
+  if (ov || pp || vi !== sn.length - 1 || (md === 'bot' && tn === 'b')) return;
+  const m = lg.find(x => x.t.r === r && x.t.c === c);
+  if (m) {
+    if (m.pr) {
+      pp = Object.assign({}, m);
+      const icons = tn === 'w' ? ['♕','♖','♗','♘'] : ['♛','♜','♝','♞'];
+      const types = ['Q','R','B','N'];
+      $('pgrid').innerHTML = types.map((t, idx) =>
+        `<button style="font-size:2rem" onclick="promo('${t}')">${icons[idx]}</button>`
+      ).join('');
+      $('pmodal').classList.add('open');
+      return;
+    }
+    ex(m); return;
+  }
+  if (bd[r][c] && bd[r][c][0] === tn) {
+    sl = {r, c}; lg = gLeg(bd, r, c, tn, cs, ep);
+  } else {
+    sl = null; lg = new Array();
+  }
+  renderBoard();
+}
+
+function promo(t) {
+  $('pmodal').classList.remove('open');
+  if (!pp) return;
+  const m = pp;
+  m.pp = t;
+  pp = null;
+  ex(m);
+}
+
+function ex(m) {
+  const p = bd[m.f.r][m.f.c], cap = bd[m.t.r][m.t.c];
+  if (m.ep) bd[m.f.r][m.t.c] = null;
+  bd[m.t.r][m.t.c] = m.pp ? (p[0] + m.pp) : p;
+  bd[m.f.r][m.f.c] = null;
+  if (m.cs === 'K') { bd[m.f.r][5] = bd[m.f.r][7]; bd[m.f.r][7] = null; }
+  if (m.cs === 'Q') { bd[m.f.r][3] = bd[m.f.r][0]; bd[m.f.r][0] = null; }
+  if (p === 'wK') { cs.wK = 0; cs.wQ = 0; }
+  if (p === 'bK') { cs.bK = 0; cs.bQ = 0; }
+  if (m.f.r === 7 && m.f.c === 0) cs.wQ = 0;
+  if (m.f.r === 7 && m.f.c === 7) cs.wK = 0;
+  if (m.f.r === 0 && m.f.c === 0) cs.bQ = 0;
+  if (m.f.r === 0 && m.f.c === 7) cs.bK = 0;
+  ep = (p[1] === 'P' && Math.abs(m.t.r - m.f.r) === 2)
+    ? {r: (m.f.r + m.t.r) / 2, c: m.f.c} : null;
+  const sqN = String.fromCharCode(97 + m.t.c) + (8 - m.t.r);
+  hs.push((p[1] === 'P' ? '' : p[1]) + (cap || m.ep ? 'x' : '') + sqN + (m.pp ? ('=' + m.pp) : ''));
+  lm = m; sl = null; lg = new Array(); tn = tn === 'w' ? 'b' : 'w';
+  const ev = evB(bd) / 100;
+  sn.push({b: cln(bd), lm: m, ev}); vi = sn.length - 1;
+  if (md === 'friend' && $('autoflip').checked) flipped = (tn === 'b');
+  renderBoard(); drawM(); uEv(ev); $('linkbox').value = gUrl();
+  if (!aLeg(bd, tn, cs, ep).length) {
+    endG(chk(bd, tn) ? (tn === 'b' ? 'Victoire par Mat !' : 'Défaite par Mat') : 'Pat (Nul)');
+    return;
+  }
+  if (md === 'bot' && tn === 'b' && !ov) setTimeout(bMov, 260);
+}
+
+function bMov() {
+  const ms = aLeg(bd, 'b', cs, ep); if (!ms.length) return;
+  let ch = null;
+  if (Math.random() < bt.b) {
+    ch = ms[Math.floor(Math.random() * ms.length)];
+  } else {
+    let best = Infinity;
+    for (const m of ms) {
+      if (m.pr) m.pp = 'Q';
+      const sc = mm(sim(bd, m), bt.d - 1, -Infinity, Infinity, true);
+      if (sc < best) { best = sc; ch = m; }
+    }
+  }
+  if (ch && ch.pr && !ch.pp) ch.pp = 'Q';
+  ex(ch || ms[0]);
+}
+
+function mm(b, d, a, be, mx) {
+  if (d === 0) return evB(b);
+  const c = mx ? 'w' : 'b', ms = aLeg(b, c, {wK:0,wQ:0,bK:0,bQ:0}, null);
+  if (!ms.length) return chk(b, c) ? (mx ? -99999 : 99999) : 0;
+  if (mx) {
+    let v = -Infinity;
+    for (const m of ms) {
+      v = Math.max(v, mm(sim(b, m), d - 1, a, be, false));
+      a = Math.max(a, v); if (be <= a) break;
+    }
+    return v;
+  } else {
+    let v = Infinity;
+    for (const m of ms) {
+      v = Math.min(v, mm(sim(b, m), d - 1, a, be, true));
+      be = Math.min(be, v); if (be <= a) break;
+    }
+    return v;
+  }
+}
+
+function evB(b) {
+  let s = 0;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const p = b[r][c];
+      if (p) {
+        const ctr = (3.5 - Math.abs(3.5 - r)) + (3.5 - Math.abs(3.5 - c));
+        s += (p[0] === 'w' ? 1 : -1) * (V[p[1]] + ctr * 4);
+      }
+    }
+  }
+  return s;
+}
+
+function sim(b, m) {
+  const x = cln(b), p = x[m.f.r][m.f.c];
+  if (m.ep) x[m.f.r][m.t.c] = null;
+  x[m.t.r][m.t.c] = m.pp ? (p[0] + m.pp) : p;
+  x[m.f.r][m.f.c] = null;
+  if (m.cs === 'K') { x[m.f.r][5] = x[m.f.r][7]; x[m.f.r][7] = null; }
+  if (m.cs === 'Q') { x[m.f.r][3] = x[m.f.r][0]; x[m.f.r][0] = null; }
+  return x;
+}
+
+function aLeg(b, c, cs, e) {
+  let a = new Array();
+  for (let r = 0; r < 8; r++) {
+    for (let j = 0; j < 8; j++) {
+      if (b[r][j] && b[r][j][0] === c) a = a.concat(gLeg(b, r, j, c, cs, e));
+    }
+  }
+  return a;
+}
+
+function gLeg(b, r, c, col, cs, e) {
+  return ps(b, r, c, col, cs, e).filter(m => !chk(sim(b, m), col));
+}
+
+function ps(b, r, c, col, cs, e) {
+  const p = b[r][c]; if (!p) return new Array();
+  const t = p[1], op = col === 'w' ? 'b' : 'w', ms = new Array();
+  const add = (tr, tc, ex) => {
+    const o = ex || {};
+    if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8 && (!b[tr][tc] || b[tr][tc][0] === op)) {
+      ms.push(Object.assign({f:{r,c}, t:{r:tr,c:tc}}, o));
+    }
+  };
+  if (t === 'P') {
+    const dir = col === 'w' ? -1 : 1, sr = col === 'w' ? 6 : 1, pr = col === 'w' ? 0 : 7;
+    if (r + dir >= 0 && r + dir < 8 && !b[r + dir][c]) {
+      ms.push({f:{r,c}, t:{r:r + dir,c}, pr: r + dir === pr});
+      if (r === sr && !b[r + 2 * dir][c]) ms.push({f:{r,c}, t:{r:r + 2 * dir,c}});
+    }
+    [-1, 1].forEach(dc => {
+      const tr = r + dir, tc = c + dc;
+      if (tr >= 0 && tr < 8 && tc >= 0 && tc < 8) {
+        if (b[tr][tc] && b[tr][tc][0] === op) ms.push({f:{r,c}, t:{r:tr,c:tc}, pr: tr === pr});
+        else if (e && e.r === tr && e.c === tc) ms.push({f:{r,c}, t:{r:tr,c:tc}, ep:1});
+      }
+    });
+  } else if (t === 'N') {
+</script>
+  </body>
+  </html>
+</div></div>
